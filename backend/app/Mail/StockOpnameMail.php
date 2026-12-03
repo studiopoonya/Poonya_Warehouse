@@ -15,7 +15,7 @@ class StockOpnameMail extends Mailable
     {
         $diff = $this->opname->items->where('difference', '!=', 0)->count();
 
-        return new Envelope(subject: "[Poonya] Stock opname {$this->opname->venue->name} — ".($diff ? "{$diff} barang selisih" : 'semua sesuai'));
+        return new Envelope(subject: "[Poonya Warehouse] Stock opname {$this->opname->venue->name} — ".($diff ? "{$diff} barang selisih" : 'semua sesuai'));
     }
 
     public function content(): Content

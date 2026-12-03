@@ -15,7 +15,7 @@ class EventCompletedMail extends Mailable
     {
         $used = $this->event->items->sum(fn ($l) => $l->qty_used);
 
-        return new Envelope(subject: "[Poonya] Event selesai: {$this->event->name} — ".number_format($used, 0, ',', '.').' unit terpakai');
+        return new Envelope(subject: "[Poonya Warehouse] Event selesai: {$this->event->name} — ".number_format($used, 0, ',', '.').' unit terpakai');
     }
 
     public function content(): Content

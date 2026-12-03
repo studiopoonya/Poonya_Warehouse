@@ -16,7 +16,7 @@ class StaffAssignedMail extends Mailable
     {
         $date = $this->event->event_date->locale('id')->translatedFormat('d M');
 
-        return new Envelope(subject: "[Poonya] Kamu ditugaskan: {$this->event->name} ({$date})");
+        return new Envelope(subject: "[Poonya Warehouse] Kamu ditugaskan: {$this->event->name} ({$date})");
     }
 
     public function content(): Content

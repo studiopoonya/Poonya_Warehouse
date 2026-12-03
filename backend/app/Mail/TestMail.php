@@ -12,7 +12,7 @@ class TestMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: '[Poonya] Tes notifikasi email');
+        return new Envelope(subject: '[Poonya Warehouse] Tes notifikasi email');
     }
 
     public function content(): Content

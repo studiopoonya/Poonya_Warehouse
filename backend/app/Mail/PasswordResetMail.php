@@ -13,7 +13,7 @@ class PasswordResetMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: '[Poonya] Reset password akunmu');
+        return new Envelope(subject: '[Poonya Warehouse] Reset password akunmu');
     }
 
     public function content(): Content

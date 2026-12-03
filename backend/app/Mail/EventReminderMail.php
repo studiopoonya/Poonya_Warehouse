@@ -15,8 +15,8 @@ class EventReminderMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(subject: $this->unassigned
-            ? "[Poonya] Besok: {$this->event->name} belum ada penanggung jawab"
-            : "[Poonya] Pengingat: besok event {$this->event->name}");
+            ? "[Poonya Warehouse] Besok: {$this->event->name} belum ada penanggung jawab"
+            : "[Poonya Warehouse] Pengingat: besok event {$this->event->name}");
     }
 
     public function content(): Content
