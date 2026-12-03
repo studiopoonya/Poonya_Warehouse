@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, ChevronDown, ClipboardCheck, TriangleAlert } from 'lucide-react'
 import QtyInput from './QtyInput'
-import { CONDITIONS } from '../../utils/format'
 
 /**
  * Langkah 2 (bagian peralatan): checklist alat yang dibawa ke event (daftar standar "Booth 1").
@@ -31,7 +30,6 @@ export default function EquipmentChecklist({ items = [], picked, checked, onPick
     const qty = picked[item.id]
     const none = item.available <= 0
     const short = item.kit_qty && item.available < item.kit_qty
-    const cond = item.condition && item.condition !== 'baik' ? CONDITIONS[item.condition] : null
     return (
       <motion.div
         layout="position"
@@ -54,7 +52,7 @@ export default function EquipmentChecklist({ items = [], picked, checked, onPick
           <span style={{ minWidth: 0 }}>
             <span className="pick-name">
               {item.name}
-              {cond && <span className={`badge ${cond.badge}`} style={{ marginLeft: 6, fontSize: 10.5 }}>{cond.label}</span>}
+              {item.damaged > 0 && <span className="badge danger" style={{ marginLeft: 6, fontSize: 10.5 }} title="Sedang rusak / diservis, tidak bisa dibawa">{item.damaged} rusak</span>}
             </span>
             <span className={`pick-sub ${none || short ? 'warn-text' : ''}`}>
               {item.kit_qty ? `Standar ${item.kit_qty} ${item.unit}` : item.unit}

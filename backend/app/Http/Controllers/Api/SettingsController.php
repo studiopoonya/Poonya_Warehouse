@@ -4,21 +4,21 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\VenueResource;
-use App\Models\Venue;
 use App\Mail\TestMail;
 use App\Models\AppSetting;
-use Closure;
 use App\Models\Item;
 use App\Models\Stock;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
+use App\Models\Venue;
 use App\Services\BackupService;
 use App\Services\MailNotifier;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
+use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use RuntimeException;
+use Throwable;
 
 /** Pengaturan: data venue & backup — khusus owner */
 class SettingsController extends Controller
@@ -109,6 +109,7 @@ class SettingsController extends Controller
             'emails.*' => ['email:rfc', 'max:150'],
             'event_completed' => ['boolean'],
             'opname' => ['boolean'],
+            'damage' => ['boolean'],
             'staff_assigned' => ['boolean'],
             'staff_reminder' => ['boolean'],
         ], ['emails.*.email' => 'Ada alamat email yang tidak valid: :input', 'emails.max' => 'Maksimal 10 alamat email.']);
@@ -116,6 +117,7 @@ class SettingsController extends Controller
         AppSetting::put('notify_emails', array_values(array_unique(array_map('strtolower', $data['emails']))));
         AppSetting::put('notify_event_completed', (bool) ($data['event_completed'] ?? true));
         AppSetting::put('notify_opname', (bool) ($data['opname'] ?? true));
+        AppSetting::put('notify_damage', (bool) ($data['damage'] ?? true));
         AppSetting::put('notify_staff_assigned', (bool) ($data['staff_assigned'] ?? true));
         AppSetting::put('notify_staff_reminder', (bool) ($data['staff_reminder'] ?? true));
 

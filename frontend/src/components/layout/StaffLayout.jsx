@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Link, useLocation, useOutlet } from 'react-router-dom'
+import { Link, NavLink, useLocation, useOutlet } from 'react-router-dom'
+import { CalendarCheck, PackageX } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
 import UserMenu from './UserMenu'
 import { pageTransition } from '../ui/motion'
@@ -24,6 +25,10 @@ export default function StaffLayout() {
             <span className="brand-sub" style={{ display: 'block' }}>Logistik event</span>
           </span>
         </Link>
+        <nav className="staff-nav">
+          <NavLink to="/events" className={({ isActive }) => `staff-nav-link ${isActive ? 'active' : ''}`}><CalendarCheck size={15} /> <span>Event</span></NavLink>
+          <NavLink to="/damages" className={({ isActive }) => `staff-nav-link ${isActive ? 'active' : ''}`}><PackageX size={15} /> <span>Barang rusak</span></NavLink>
+        </nav>
         <div style={{ marginLeft: 'auto' }}>
           <UserMenu variant="compact" />
         </div>

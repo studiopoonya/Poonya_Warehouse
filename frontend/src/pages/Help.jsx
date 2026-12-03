@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Rocket, CalendarCheck, ClipboardCheck, Package, ArrowLeftRight, Users, DatabaseBackup, Bell } from 'lucide-react'
+import { Rocket, CalendarCheck, ClipboardCheck, Package, ArrowLeftRight, Users, DatabaseBackup, Bell, Wrench } from 'lucide-react'
 import PageHeader from '../components/ui/PageHeader'
 import Accordion from '../components/ui/Accordion'
 
@@ -26,11 +26,12 @@ const SECTIONS = [
         <li><b>Owner</b> menjadwalkan event (<b>Jadwalkan event</b>) dan memilih penanggung jawab. Event itu hanya muncul di akun staff tersebut. Pilih <b>Belum ditugaskan</b> supaya semua staff bisa melihat & staff pertama yang menekan <b>Ambil event ini</b> yang bertugas.</li>
         <li><b>Staff</b> memilih event-nya, lalu mengisi dua bagian: <b>Peralatan booth</b> (sudah tercentang sesuai daftar standar Booth 1, tinggal tandai <b>Dicek</b> per alat) dan <b>Barang habis pakai</b> (paper, frame, keychain, dst.). Lalu <b>Berangkat</b>. Booking mendadak yang belum dijadwalkan bisa dicatat staff lewat <b>Event mendadak</b>.</li>
         <li><b>Barang habis pakai</b> langsung mengurangi stok gudang. <b>Peralatan</b> tidak mengurangi stok, tapi tidak bisa dibawa ke dua event sekaligus.</li>
-        <li>Pulang dari event, staff mengisi <b>barang tersisa</b> (terpakai = dibawa − tersisa, sisa kembali ke stok) dan mengecek peralatan: default semua kembali utuh. Kalau ada alat <b>rusak</b>, alat tetap kembali tapi kondisinya ditandai Rusak. Alat yang <b>hilang</b> mengurangi stok.</li>
+        <li>Pulang dari event, staff mengisi <b>barang tersisa</b> (terpakai = dibawa − tersisa, sisa kembali ke stok) dan mengecek peralatan: default semua kembali utuh. Alat yang <b>rusak</b> otomatis tercatat di <b>Barang Rusak</b> (keluar dari stok sampai diperbaiki/diganti). Alat yang <b>hilang</b> mengurangi stok.</li>
         <li><b>Owner</b> melihat laporan semua event, nilai barang terpakai, bisa koreksi laporan atau membatalkan event yang masih berjalan.</li>
         <li>Event yang lebih dari 1 hari belum lapor sisa, event yang tanggalnya lewat tapi belum dicatat barangnya, dan event 2 hari ke depan yang belum ada penanggung jawab muncul di lonceng notifikasi.</li>
         <li>Setiap event selesai, owner menerima <b>email ringkasan</b> (atur di Pengaturan → Notifikasi email).</li>
         <li>Laporan per bulan: <Link to="/events">Logistik Event</Link> → pilih bulan → <b>Export Excel</b>.</li>
+              <li>Langkah terakhir <b>Tell me about the event</b>: staff boleh cerita tentang event-nya. Ada pertanyaan <b>"Ada yang perlu di-improve dari sisi equipment?"</b>, kalau dicentang muncul kolom untuk menulis masukannya. Lalu tekan <b>Selesaikan event</b>. Cerita & masukan tampil di detail event dan ikut di email ringkasan ke owner.</li>
       </Steps>
     ),
   },
@@ -47,11 +48,23 @@ const SECTIONS = [
     ),
   },
   {
+    id: 'damage', icon: Wrench, title: 'Barang rusak',
+    lead: 'Lacak setiap barang rusak sampai diperbaiki, diganti baru, atau dibuang.',
+    content: (
+      <Steps>
+        <li><b>Lapor rusak</b> — owner atau staff (dari HP: menu <b>Barang rusak</b> di atas), atau dari halaman venue. Pilih lokasi, barang, jumlah, dan tulis kerusakannya. Barang langsung keluar dari stok yang bisa dipakai, dan owner dapat notifikasi + email.</li>
+        <li>Rusak saat event dilaporkan lewat <b>laporan pulang event</b> — otomatis masuk ke Barang Rusak.</li>
+        <li>Owner menekan <b>Proses</b>: <b>Diservis</b> (sedang diperbaiki) → <b>Diperbaiki</b> (stok kembali) / <b>Diganti baru</b> (unit pengganti masuk stok) / <b>Dibuang</b>. Bisa sebagian, mis. 2 dari 5 unit diganti.</li>
+        <li>Salah input? Laporan yang belum diproses bisa dibatalkan (ikon tempat sampah) dan stoknya kembali.</li>
+        <li>Lihat barang yang <b>paling sering rusak</b> dan export semua laporan ke Excel dari halaman <Link to="/damages">Barang Rusak</Link>.</li>
+      </Steps>
+    ),
+  },
+  {
     id: 'stock', icon: Package, title: 'Barang, kategori & arsip',
     content: (
       <Steps>
         <li>Setiap barang punya <b>jenis</b>: <b>Habis pakai</b> (stok berkurang saat dipakai) atau <b>Peralatan</b> (kamera, printer, lighting, dll. yang dibawa pulang lagi). Peralatan bisa diberi <b>jumlah standar dibawa</b>, yang otomatis tercentang di form staff.</li>
-        <li><b>Kondisi alat</b> (Baik / Rusak / Servis) diatur per venue di halaman venue. Alat yang rusak atau sedang diservis muncul di lonceng notifikasi.</li>
         <li>SKU boleh dikosongkan — dibuat otomatis dari nama barang.</li>
         <li>Isi <b>harga satuan</b> supaya nilai stok & nilai barang terpakai di event ikut terhitung.</li>
         <li>Barang yang sudah tidak dipakai: <b>Arsipkan</b> (bukan hapus). Riwayatnya tetap aman dan bisa dipulihkan dari tab Arsip.</li>

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, ArrowLeftRight, SlidersHorizontal, CalendarCheck } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, ArrowLeftRight, SlidersHorizontal, CalendarCheck, Wrench } from 'lucide-react'
 import { Card, CardHead } from '../ui/Card'
 import { EmptyState } from '../ui/Feedback'
 import { MOVEMENT_TYPES, timeAgo } from '../../utils/format'
@@ -14,6 +14,9 @@ const ICONS = {
   event_out: [CalendarCheck, 'var(--warn-soft)', 'var(--warn)'],
   event_return: [CalendarCheck, 'var(--info-soft)', 'var(--info)'],
   event_lost: [CalendarCheck, 'var(--danger-soft)', 'var(--danger)'],
+  damaged: [Wrench, 'var(--danger-soft)', 'var(--danger)'],
+  repaired: [Wrench, 'var(--accent-soft)', 'var(--accent-strong)'],
+  replaced: [Wrench, 'var(--info-soft)', 'var(--info)'],
 }
 
 export default function RecentActivity({ movements = [] }) {

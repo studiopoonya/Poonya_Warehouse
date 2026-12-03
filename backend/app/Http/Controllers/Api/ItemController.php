@@ -14,7 +14,6 @@ use App\Services\StockService;
 use App\Support\Sku;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 /** Katalog barang — khusus owner (lihat routes/api.php) */
 class ItemController extends Controller
@@ -95,23 +94,6 @@ class ItemController extends Controller
                 );
             }
         });
-
-        return new ItemResource($item->load(['category', 'stocks']));
-    }
-
-    /** PUT /api/items/{item}/condition { venue_id, condition: baik|rusak|servis } — kondisi peralatan di satu venue */
-    public function condition(Request $request, Item $item)
-    {
-        abort_unless($item->isEquipment(), 422, 'Kondisi hanya untuk barang jenis peralatan.');
-        $data = $request->validate([
-            'venue_id' => ['required', 'exists:venues,id'],
-            'condition' => ['required', Rule::in(array_keys(Stock::CONDITIONS))],
-        ], ['condition.in' => 'Kondisi harus Baik, Rusak, atau Servis.']);
-
-        Stock::updateOrCreate(
-            ['item_id' => $item->id, 'venue_id' => $data['venue_id']],
-            ['condition' => $data['condition'], 'condition_at' => now()],
-        );
 
         return new ItemResource($item->load(['category', 'stocks']));
     }

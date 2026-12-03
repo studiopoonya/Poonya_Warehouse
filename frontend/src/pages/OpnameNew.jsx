@@ -74,8 +74,10 @@ export default function OpnameNew() {
     const stock = it.stocks.find((s) => s.venue_id === venueId)
     const system = stock?.quantity ?? 0
     const c = counts[it.id]
-    const listed = system > 0 || (stock?.min_stock ?? 0) > 0
-    return { ...it, system, listed, counted: c, diff: filled(c) ? Number(c) - system : null }
+    // unit rusak / diservis sudah keluar dari stok sistem -> jangan ikut dihitung
+    const damaged = stock?.damaged ?? 0
+    const listed = system > 0 || (stock?.min_stock ?? 0) > 0 || damaged > 0
+    return { ...it, system, damaged, listed, counted: c, diff: filled(c) ? Number(c) - system : null }
   }), [items, venueId, counts])
   const rows = useMemo(() => all.filter((r) => r.listed || extra.includes(r.id) || filled(r.counted)), [all, extra])
   const others = useMemo(() => {
@@ -208,6 +210,9 @@ export default function OpnameNew() {
                     {r.kind === 'equipment' && <span className="kind-tag" style={{ marginLeft: 6 }}>Alat</span>}
                     {!r.listed && <span className="badge info" style={{ marginLeft: 6, fontSize: 10.5 }}>tambahan</span>}
                   </div>
+                  {r.damaged > 0 && (
+                    <div style={{ fontSize: 12, color: 'var(--danger)' }}>{r.damaged} {r.unit} rusak / diservis tidak usah dihitung (sudah dicatat di Barang Rusak)</div>
+                  )}
                   <div className="muted" style={{ fontSize: 12 }}>
                     <span className="mono">{r.sku}</span>
                     <button type="button" className="link-btn" onClick={() => set(r.id, r.system)}><Equal size={11} style={{ verticalAlign: -1 }} /> Sesuai sistem</button>

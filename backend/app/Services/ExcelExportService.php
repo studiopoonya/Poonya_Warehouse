@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DamageReport;
 use App\Models\Event;
 use App\Models\Item;
 use App\Models\StockOpname;
@@ -69,7 +70,8 @@ class ExcelExportService
         }
         array_push($headers, 'Total stok', 'Nilai stok', 'Status', 'Jenis');
 
-        $rows = $items->map(function ($it) use ($venues) {
+        $damaged = DamageReport::openUnits();
+        $rows = $items->map(function ($it) use ($venues, $damaged) {
             $stocks = $it->stocks->keyBy('venue_id');
             $row = [$it->name, $it->sku, $it->category?->name, $it->unit, (int) $it->price];
             foreach ($venues as $v) {
@@ -77,8 +79,8 @@ class ExcelExportService
             }
             $total = $it->stocks->sum('quantity');
             $low = $it->stocks->contains(fn ($s) => $s->is_low);
-            $broken = $it->isEquipment() ? $it->stocks->whereIn('condition', ['rusak', 'servis'])->count() : 0;
-            $status = ! $it->is_active ? 'Diarsipkan' : ($broken ? 'Ada yang rusak/servis' : ($low ? 'Menipis' : 'Aman'));
+            $broken = $venues->sum(fn ($v) => $damaged[$v->id][$it->id] ?? 0);
+            $status = ! $it->is_active ? 'Diarsipkan' : ($broken ? "{$broken} rusak/diservis" : ($low ? 'Menipis' : 'Aman'));
             array_push($row, $total, $total * (int) $it->price, $status, Item::KIND_LABELS[$it->kind] ?? $it->kind);
 
             return $row;
@@ -95,6 +97,53 @@ class ExcelExportService
         $this->table($sheet, $headers, $rows, $formats, totals: [5 + $n, 6 + $n]);
 
         return $this->download($book, 'inventaris-'.now()->format('Y-m-d').'.xlsx');
+    }
+
+    /** Barang rusak: semua laporan (atau yang dilaporkan di bulan YYYY-MM) + ringkasan per barang */
+    public function damages(?string $month = null): StreamedResponse
+    {
+        $start = $month ? Carbon::createFromFormat('Y-m', $month)->startOfMonth() : null;
+        $reports = DamageReport::with(['item.category', 'venue', 'event', 'reporter', 'resolver'])
+            ->when($start, fn ($q) => $q->whereBetween('created_at', [$start, $start->copy()->endOfMonth()]))
+            ->orderBy('created_at')->orderBy('id')->get();
+
+        $rows = $reports->map(fn (DamageReport $r) => [
+            $r->code,
+            $r->created_at->format('Y-m-d H:i'),
+            $r->item->name,
+            $r->item->category?->name,
+            $r->venue->name,
+            $r->quantity,
+            $r->item->unit,
+            DamageReport::STATUSES[$r->status] ?? $r->status,
+            (DamageReport::SOURCES[$r->source] ?? $r->source).($r->event ? " ({$r->event->name})" : ''),
+            $r->description,
+            $r->reporter?->name,
+            $r->resolved_at?->format('Y-m-d H:i'),
+            $r->resolver?->name,
+            $r->resolution_note,
+            $r->quantity * (int) $r->item->price,
+        ])->all();
+
+        $book = new Spreadsheet;
+        $sheet = $book->getActiveSheet()->setTitle('Barang rusak');
+        $this->table($sheet, ['Kode', 'Tanggal lapor', 'Barang', 'Kategori', 'Venue', 'Jumlah', 'Satuan', 'Status', 'Sumber', 'Keterangan', 'Pelapor', 'Selesai', 'Ditangani oleh', 'Catatan penanganan', 'Nilai barang'],
+            $rows, [5 => self::NUMBER, 14 => self::RUPIAH], totals: [5, 14]);
+
+        $per = $reports->groupBy('item_id')->map(function ($rs) {
+            $sum = fn (array $st) => $rs->whereIn('status', $st)->sum('quantity');
+
+            return [
+                $rs->first()->item->name, $rs->count(), $rs->sum('quantity'),
+                $sum(DamageReport::OPEN), $sum([DamageReport::DIPERBAIKI]), $sum([DamageReport::DIGANTI]), $sum([DamageReport::DIBUANG]),
+            ];
+        })->sortByDesc(fn ($r) => $r[2])->values()->all();
+        $this->table($book->createSheet()->setTitle('Per barang'), ['Barang', 'Laporan', 'Total unit rusak', 'Masih rusak/diservis', 'Diperbaiki', 'Diganti baru', 'Dibuang'],
+            $per, [1 => self::NUMBER, 2 => self::NUMBER, 3 => self::NUMBER, 4 => self::NUMBER, 5 => self::NUMBER, 6 => self::NUMBER], totals: [1, 2, 3, 4, 5, 6]);
+
+        $book->setActiveSheetIndex(0);
+
+        return $this->download($book, 'barang-rusak-'.($month ?? now()->format('Y-m-d')).'.xlsx');
     }
 
     /** Pemakaian barang di event dalam satu bulan (YYYY-MM) */

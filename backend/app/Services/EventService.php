@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\EventItem;
 use App\Models\Item;
-use App\Models\Stock;
 use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class EventService
 {
-    public function __construct(private StockService $stock, private MailNotifier $mail) {}
+    public function __construct(private StockService $stock, private MailNotifier $mail, private DamageService $damage) {}
 
     /** Gudang asal barang event: yang dipilih (harus bertipe gudang), atau gudang utama */
     public static function sourceVenue(?int $venueId = null): Venue
@@ -136,9 +135,11 @@ class EventService
      * stok hanya disesuaikan sebesar selisihnya.
      *
      * @param  array<int, int>  $returned  [item_id => qty tersisa (kembali dalam kondisi baik)]
-     * @param  array<int, int>  $damaged   [item_id => qty rusak/hilang] — tidak kembali ke stok
+     * @param  array<int, int>  $damaged  [item_id => qty rusak/hilang] — tidak kembali ke stok
+     * @param  ?string  $note  cerita staff tentang event ("Tell me about the event"); null = tidak diubah
+     * @param  ?string  $feedback  masukan perbaikan equipment; '' = tidak ada, null = tidak diubah
      */
-    public function report(Event $event, array $returned, User $by, array $damaged = [], ?string $note = null): Event
+    public function report(Event $event, array $returned, User $by, array $damaged = [], ?string $note = null, ?string $feedback = null): Event
     {
         if (! in_array($event->status, [Event::ONGOING, Event::COMPLETED], true)) {
             throw ValidationException::withMessages(['event' => 'Event ini belum berangkat atau sudah dibatalkan.']);
@@ -146,7 +147,7 @@ class EventService
 
         $correction = $event->status === Event::COMPLETED;
 
-        $event = DB::transaction(function () use ($event, $returned, $by, $correction, $damaged, $note) {
+        $event = DB::transaction(function () use ($event, $returned, $by, $correction, $damaged, $note, $feedback) {
             $source = $event->sourceVenue;
 
             foreach ($event->items()->with('item')->lockForUpdate()->get() as $line) {
@@ -165,7 +166,7 @@ class EventService
                 }
 
                 if ($line->is_equipment) {
-                    $this->reportEquipment($event, $line, $new, $bad, $correction);
+                    $this->reportEquipment($event, $line, $new, $bad, $correction, $by);
 
                     continue;
                 }
@@ -181,7 +182,8 @@ class EventService
 
             $event->update([
                 'status' => Event::COMPLETED,
-                'report_note' => $note !== null ? $note : $event->report_note,
+                'report_note' => $note !== null ? (trim($note) === '' ? null : trim($note)) : $event->report_note,
+                'equipment_feedback' => $feedback !== null ? (trim($feedback) === '' ? null : trim($feedback)) : $event->equipment_feedback,
                 'returned_at' => $correction ? $event->returned_at : now(),
                 'returned_by' => $correction ? $event->returned_by : $by->id,
             ]);
@@ -217,13 +219,20 @@ class EventService
 
     /**
      * Laporan pulang untuk peralatan: $back kembali baik, $broken kembali tapi rusak, sisanya hilang.
-     * Hanya yang hilang mengurangi stok. Saat koreksi, stok disesuaikan sebesar selisih jumlah hilang.
+     * Yang hilang mengurangi stok; yang rusak dicatat di Barang Rusak (ikut keluar dari stok yang bisa dipakai
+     * sampai diperbaiki / diganti). Saat koreksi, stok disesuaikan sebesar selisihnya.
      */
-    private function reportEquipment(Event $event, EventItem $line, int $back, int $broken, bool $correction): void
+    private function reportEquipment(Event $event, EventItem $line, int $back, int $broken, bool $correction, User $by): void
     {
         $source = $event->sourceVenue;
         $prevLost = (int) ($line->qty_lost ?? 0);
         $lost = $line->qty_out - $back - $broken;
+
+        // yang mengembalikan stok dikerjakan dulu, supaya stok tidak sempat minus di tengah koreksi
+        $prevBroken = (int) $line->qty_damaged;
+        if ($broken < $prevBroken) {
+            $this->damage->syncFromEvent($event, $line->item, $source, $prevBroken, $broken, $by);
+        }
 
         $delta = $prevLost - $lost; // lebih banyak hilang -> stok berkurang
         if ($delta < 0) {
@@ -232,9 +241,8 @@ class EventService
             $this->stock->apply($line->item, $source, $delta, 'event_return', "Koreksi: ternyata tidak hilang di event {$event->name}", eventId: $event->id);
         }
 
-        // ada yang rusak -> kondisi alat di gudang ditandai rusak (owner ubah lagi setelah diservis)
-        if ($broken > (int) $line->qty_damaged) {
-            Stock::where('item_id', $line->item_id)->where('venue_id', $source->id)->update(['condition' => 'rusak', 'condition_at' => now()]);
+        if ($broken > $prevBroken) {
+            $this->damage->syncFromEvent($event, $line->item, $source, $prevBroken, $broken, $by);
         }
 
         $line->update(['qty_returned' => $back, 'qty_damaged' => $broken ?: null]);

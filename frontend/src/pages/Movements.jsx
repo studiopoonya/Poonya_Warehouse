@@ -17,6 +17,7 @@ const FILTERS = [
   { value: 'transfer', label: 'Transfer' },
   { value: 'adjust', label: 'Penyesuaian' },
   { value: 'event', label: 'Event' },
+  { value: 'damage', label: 'Rusak' },
 ]
 
 export default function Movements() {

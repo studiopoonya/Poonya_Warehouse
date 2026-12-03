@@ -30,6 +30,7 @@ class StockService
         ?Transfer $transfer = null,
         ?CarbonInterface $at = null,
         ?int $eventId = null,
+        ?int $damageReportId = null,
     ): StockMovement {
         Stock::firstOrCreate(['item_id' => $item->id, 'venue_id' => $venue->id]);
 
@@ -58,6 +59,7 @@ class StockService
             'balance_after' => $newQty,
             'transfer_id' => $transfer?->id,
             'event_id' => $eventId,
+            'damage_report_id' => $damageReportId,
             'user_id' => auth()->id(),
             'note' => $note,
             'created_at' => $at,

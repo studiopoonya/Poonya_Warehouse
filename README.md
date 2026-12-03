@@ -63,10 +63,11 @@ php artisan poonya:reset-data --keep-staff   # sama, tapi akun staff dipertahank
 | Logistik event | Jadwalkan & tugaskan event, lihat laporan semua event, koreksi laporan, batalkan | Pilih / ambil event, catat barang, lapor sisa; buat event mendadak |
 | Dashboard, inventaris, transfer, riwayat stok | ✅ | ❌ |
 | Stock opname | ✅ | ❌ |
+| Barang rusak | Lihat semua, proses (diservis / diperbaiki / diganti / dibuang), batalkan, export | Lapor rusak, lihat laporannya sendiri |
 | Tambah/edit/hapus barang | ✅ | ❌ |
 | Kelola akun (menu **Pengguna**) | ✅ | ❌ |
 
-Staff tidak ditugaskan ke venue. Setelah login, staff langsung masuk ke tampilan form logistik event, tanpa sidebar dan tanpa menu lain.
+Staff tidak ditugaskan ke venue. Setelah login, staff langsung masuk ke tampilan form logistik event (tanpa sidebar), dengan dua menu: **Event** dan **Barang rusak**.
 
 Aturan ini ditegakkan di backend, bukan hanya disembunyikan di tampilan. Setiap pergerakan stok dan transfer mencatat siapa yang melakukannya (kolom **Oleh** di Riwayat Stok).
 
@@ -126,7 +127,7 @@ Backup manual dan unduh file backup juga bisa dilakukan dari menu **Pengaturan**
 - Frontend dipecah per halaman (*code splitting*): HP staff hanya mengunduh halaman yang dibuka.
 - Di server production jalankan juga `php artisan optimize` (cache config, route, view) setiap selesai update, dan aktifkan **OPcache** di PHP.
 
-### Email notifikasi (event selesai & stock opname)
+### Email notifikasi (event selesai, stock opname & barang rusak)
 
 Secara default `MAIL_MAILER=log`: email hanya ditulis ke `backend/storage/logs/laravel.log`, belum benar-benar terkirim.
 Supaya terkirim, isi SMTP di `backend/.env`. Contoh dengan **Gmail**:
@@ -238,9 +239,10 @@ cd /www/wwwroot/poonya-warehouse && git pull && bash deploy.sh
 - **Email ke staff**: saat ditugaskan atau dipindah menjadi penanggung jawab, dan **pengingat H-1** jam 17.00 (event yang belum ditugaskan diingatkan ke owner). Bisa dimatikan di Pengaturan.
 - **Lupa password**: link di halaman login, lalu link reset dikirim ke email (berlaku 60 menit). Semua sesi lama otomatis keluar.
 - **Email ringkasan**: setiap event selesai dan setiap stock opname, owner menerima email berisi jumlah barang (dibawa/sisa/terpakai atau sistem/fisik/selisih) dan nilai rupiahnya.
-- **Jenis barang**: *Habis pakai* (paper, coverframe, keychain, kupon, dst.) atau *Peralatan* (kamera, printer, lighting, tripod, dst.). Peralatan punya **jumlah standar dibawa** (daftar Booth 1) dan **kondisi** per venue (Baik / Rusak / Servis, kolom "Status" di sheet lama).
-- **Logistik event**: staff mencatat barang yang dibawa dari Warehouse ke event photobooth (3 langkah: info event → barang dibawa → barang tersisa). Di langkah 2 peralatan standar Booth 1 sudah tercentang, dan staff menandai **Dicek** per alat ("Work done"). Barang habis pakai: stok gudang berkurang saat berangkat, sisa kembali saat lapor, terpakai = dibawa − tersisa. Peralatan: stok **tidak** berkurang (tapi tidak bisa dibawa ke dua event sekaligus). Saat pulang, alat rusak ditandai *Rusak* di inventaris, dan hanya alat **hilang** yang mengurangi stok. Owner melihat semua event, unit terpakai per bulan, bisa koreksi laporan, dan bisa membatalkan event yang masih berjalan.
+- **Jenis barang**: *Habis pakai* (paper, coverframe, keychain, kupon, dst.) atau *Peralatan* (kamera, printer, lighting, tripod, dst.). Peralatan punya **jumlah standar dibawa** (daftar Booth 1) dan kondisinya dilacak lewat **Barang rusak**.
+- **Logistik event**: staff mencatat barang yang dibawa dari Warehouse ke event photobooth (3 langkah: info event → barang dibawa → barang tersisa). Di langkah 2 peralatan standar Booth 1 sudah tercentang, dan staff menandai **Dicek** per alat ("Work done"). Barang habis pakai: stok gudang berkurang saat berangkat, sisa kembali saat lapor, terpakai = dibawa − tersisa. Peralatan: stok **tidak** berkurang (tapi tidak bisa dibawa ke dua event sekaligus). Setelah barang tersisa, ada langkah ke-4 **Tell me about the event**: staff boleh menceritakan event-nya, dan mencentang *"Ada yang perlu di-improve dari sisi equipment?"* untuk menulis masukan. Setelah itu baru **Selesaikan event**. Cerita & masukan tampil di detail event dan ikut di email ringkasan. Saat pulang, alat **rusak** otomatis tercatat di Barang rusak (keluar dari stok sampai diperbaiki/diganti) dan alat **hilang** mengurangi stok. Owner melihat semua event, unit terpakai per bulan, bisa koreksi laporan, dan bisa membatalkan event yang masih berjalan.
 - **Stock opname** (owner): pilih venue, isi hitungan fisik per barang, dan selisih terlihat otomatis. Saat diselesaikan, stok disamakan dengan hitungan fisik. Barang yang tidak dihitung tidak diubah. Setiap opname tersimpan sebagai laporan (kode `OPN-yymmdd-xxxx`), dan isian tersimpan di browser selama proses hitung.
+- **Barang rusak**: owner & staff melapor barang rusak (lokasi, jumlah, kerusakan). Barangnya langsung keluar dari stok yang bisa dipakai (riwayat stok: *Rusak*), owner dapat notifikasi + email. Owner memproses: *Diservis* → *Diperbaiki* (stok kembali) / *Diganti baru* (unit pengganti masuk stok) / *Dibuang*, bisa sebagian unit. Ringkasan: unit belum ditangani & diservis, rusak bulan ini, nilai barang rusak, barang paling sering rusak (90 hari), export Excel. Kode laporan `DMG-yymmdd-xxxx`.
 - **Pengguna** (owner): kelola akun owner/staff, status aktif, dan login terakhir.
 - **Inventaris**: stok semua venue berdampingan, harga satuan & nilai stok, pencarian, filter kategori, tab Aktif / Menipis / Arsip, dan export Excel. SKU boleh kosong (dibuat otomatis dari nama).
 - **Import barang**: dari file Excel/CSV atau tempel langsung dari spreadsheet, dengan pratinjau (baru / sudah ada / error) sebelum disimpan. Format export sistem lama (Nama Barang, Qty Stok, Harga Satuan) dikenali. Kolom **Jenis** (`Habis pakai` / `Peralatan`, kosong = habis pakai) dan **Standar dibawa** (jumlah standar Booth 1, khusus peralatan) ikut dibaca. File lama yang memakai kolom "Jenis" sebagai kategori (tanpa kolom Kategori) tetap dibaca sebagai kategori. Template Excel bisa diunduh.

@@ -111,8 +111,8 @@ class DashboardController extends Controller
             $sum = fn (array $types, string $col = 'total') => (int) $day->whereIn('type', $types)->sum($col);
             $result[] = [
                 'date' => $d->toDateString(),
-                'in' => $sum(['in', 'event_return']),
-                'out' => abs($sum(['out', 'event_out', 'event_lost'])),
+                'in' => $sum(['in', 'event_return', 'repaired', 'replaced']),
+                'out' => abs($sum(['out', 'event_out', 'event_lost', 'damaged'])),
                 // tanpa filter venue, hitung sisi keluar saja supaya tidak dobel
                 'transfer' => $sum($perVenue ? ['transfer_in', 'transfer_out'] : ['transfer_out'], 'total_abs'),
             ];

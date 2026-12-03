@@ -6,6 +6,7 @@ export const EVENT_STEPS = [
   { title: 'Info event', sub: 'Nama, lokasi, tanggal' },
   { title: 'Barang dibawa', sub: 'Diambil dari gudang' },
   { title: 'Barang tersisa', sub: 'Diisi saat pulang' },
+  { title: 'Cerita event', sub: 'Penutup event' },
 ]
 
 /**

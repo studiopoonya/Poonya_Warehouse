@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DamageReport;
 use App\Models\Event;
 use App\Models\Stock;
 use App\Models\StockOpname;
@@ -68,17 +69,16 @@ class NotificationController extends Controller
             $list[] = ['id' => 'stock-low', 'type' => 'stock_low', 'tone' => 'warn', 'title' => "{$low} stok menipis", 'text' => 'Di bawah batas minimum', 'link' => '/inventory?filter=low', 'at' => null];
         }
 
-        // 2b. peralatan rusak / sedang diservis
-        $broken = Stock::with(['item', 'venue'])->whereIn('condition', ['rusak', 'servis'])->where('quantity', '>', 0)
-            ->whereHas('item', fn ($q) => $q->where('is_active', true)->where('kind', 'equipment'))->get();
+        // 2b. barang rusak yang belum ditangani (status masih "rusak", belum diservis/diganti)
+        $broken = DamageReport::with(['item', 'venue'])->where('status', DamageReport::RUSAK)->latest()->orderByDesc('id')->get();
         if ($broken->isNotEmpty()) {
-            $names = $broken->take(3)->map(fn ($s) => "{$s->item->name} ({$s->venue->name})")->join(', ');
+            $names = $broken->take(3)->map(fn ($r) => "{$r->item->name} ×{$r->quantity} ({$r->venue->name})")->join(', ');
             $list[] = [
-                'id' => 'equipment-broken', 'type' => 'equipment_broken', 'tone' => 'danger',
-                'title' => "{$broken->count()} alat rusak / diservis",
-                'text' => $names.($broken->count() > 3 ? ', …' : ''),
-                'link' => $broken->count() === 1 ? "/venues/{$broken->first()->venue_id}" : '/inventory?kind=equipment',
-                'at' => $broken->max('condition_at'),
+                'id' => 'damage-open-'.$broken->first()->id, 'type' => 'damage', 'tone' => 'danger',
+                'title' => $broken->count() === 1 ? "{$broken->first()->item->name} rusak" : "{$broken->count()} laporan barang rusak",
+                'text' => ($broken->count() === 1 ? "{$broken->first()->quantity} {$broken->first()->item->unit} · {$broken->first()->venue->name}" : $names.($broken->count() > 3 ? ', …' : '')).' · belum ditangani',
+                'link' => '/damages',
+                'at' => $broken->first()->created_at,
             ];
         }
 

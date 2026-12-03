@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { ArrowLeft, CalendarDays, MapPin, Users, User, Ban, ClipboardCheck, Pencil, Hourglass, PackageCheck, PackageOpen, Package, Truck, Hand, CalendarClock, TriangleAlert, Wrench, Check } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, MessageCircleHeart, Flag, MapPin, Users, User, Ban, ClipboardCheck, Pencil, Hourglass, PackageCheck, PackageOpen, Package, Truck, Hand, CalendarClock, TriangleAlert, Wrench, Check } from 'lucide-react'
 import ScheduleEventModal from '../components/forms/ScheduleEventModal'
 import PageHeader from '../components/ui/PageHeader'
 import StatCard from '../components/ui/StatCard'
@@ -10,6 +10,7 @@ import { ApiError, Badge, Skeleton } from '../components/ui/Feedback'
 import { stagger } from '../components/ui/motion'
 import Stepper from '../components/events/Stepper'
 import ReturnForm, { hasOverflow } from '../components/events/ReturnForm'
+import EventStoryForm, { storyValid } from '../components/events/EventStoryForm'
 import { Events } from '../api/endpoints'
 import { errorMessage } from '../api/client'
 import { useFetch } from '../hooks/useFetch'
@@ -25,7 +26,9 @@ export default function EventDetail() {
 
   const [values, setValues] = useState({})
   const [damaged, setDamaged] = useState({})
-  const [reportNote, setReportNote] = useState('')
+  // langkah 4 "Tell me about the event": cerita + masukan equipment
+  const [story, setStory] = useState({ story: '', needFix: false, feedback: '' })
+  const [storyStep, setStoryStep] = useState(false)
   const [editing, setEditing] = useState(false) // owner mengoreksi laporan yang sudah selesai
   const [confirm, setConfirm] = useState(null) // 'report' | 'cancel'
   const [saving, setSaving] = useState(false)
@@ -40,7 +43,8 @@ export default function EventDetail() {
     // peralatan: anggap semua kembali (staff tinggal ubah yang rusak/hilang); habis pakai: wajib dihitung
     setValues(Object.fromEntries(ev.items.map((l) => [l.item_id, l.qty_returned ?? (l.is_equipment ? l.qty_out : '')])))
     setDamaged(Object.fromEntries(ev.items.map((l) => [l.item_id, l.qty_damaged || ''])))
-    setReportNote(ev.report_note ?? '')
+    setStory({ story: ev.report_note ?? '', needFix: !!ev.equipment_feedback, feedback: ev.equipment_feedback ?? '' })
+    setStoryStep(false)
   }, [ev, editing])
 
   if (error) return <ApiError message={error} onRetry={reload} />
@@ -63,11 +67,16 @@ export default function EventDetail() {
     setSaving(true)
     setFormError(null)
     try {
-      const updated = await Events.report(ev.id, ev.items.map((l) => ({ item_id: l.item_id, qty_returned: Number(values[l.item_id]), qty_damaged: Number(damaged[l.item_id]) || 0 })), reportNote)
+      const updated = await Events.report(
+        ev.id,
+        ev.items.map((l) => ({ item_id: l.item_id, qty_returned: Number(values[l.item_id]), qty_damaged: Number(damaged[l.item_id]) || 0 })),
+        story.story,
+        story.needFix ? story.feedback : '',
+      )
       setData(updated)
       setEditing(false)
       setConfirm(null)
-      toast(editing ? 'Laporan dikoreksi, stok gudang disesuaikan' : 'Sisa barang dilaporkan & kembali ke stok gudang')
+      toast(editing ? 'Laporan dikoreksi, stok gudang disesuaikan' : 'Event selesai! Sisa barang kembali ke stok gudang')
     } catch (e) {
       setFormError(errorMessage(e))
       setConfirm(null)
@@ -132,13 +141,26 @@ export default function EventDetail() {
         {ev.crew && <span><Users size={14} /> {ev.crew}</span>}
       </div>
       {ev.note && <p className="muted" style={{ marginTop: 8, fontSize: 13 }}>“{ev.note}”</p>}
-      {ev.report_note && ev.status === 'completed' && (
-        <div className="report-note mt"><b>Catatan laporan{ev.returned_by ? ` dari ${ev.returned_by}` : ''}:</b> {ev.report_note}</div>
+      {ev.status === 'completed' && (ev.report_note || ev.equipment_feedback) && !showForm && (
+        <div className="story-view mt">
+          {ev.report_note && (
+            <div className="report-note">
+              <div className="story-label"><MessageCircleHeart size={14} /> Cerita event{ev.returned_by ? ` dari ${ev.returned_by}` : ''}</div>
+              <div style={{ whiteSpace: 'pre-line' }}>{ev.report_note}</div>
+            </div>
+          )}
+          {ev.equipment_feedback && (
+            <div className="report-note improve">
+              <div className="story-label"><Wrench size={14} /> Perlu di-improve dari sisi equipment</div>
+              <div style={{ whiteSpace: 'pre-line' }}>{ev.equipment_feedback}</div>
+            </div>
+          )}
+        </div>
       )}
 
       {ev.status !== 'cancelled' && (
         <div className="card mt">
-          <Stepper current={scheduled ? 1 : 2} done={scheduled ? 1 : ev.status === 'completed' ? 3 : 2} />
+          <Stepper current={scheduled ? 1 : storyStep ? 3 : 2} done={scheduled ? 1 : ev.status === 'completed' ? 4 : storyStep ? 3 : 2} />
         </div>
       )}
 
@@ -221,10 +243,12 @@ export default function EventDetail() {
         <div className="card-head">
           <div>
             <div className="card-title">
-              {showForm ? (editing ? 'Koreksi barang tersisa' : '3. Barang tersisa') : 'Laporan barang'}
+              {showForm ? (editing ? 'Koreksi laporan event' : storyStep ? '4. Tell me about the event' : '3. Barang tersisa') : 'Laporan barang'}
             </div>
             <div className="card-sub">
-              {showForm
+              {showForm && storyStep
+                ? 'Ceritain event-nya, lalu selesaikan event.'
+                : showForm
                 ? (tools.length ? 'Cek peralatan yang kembali, lalu hitung sisa barang habis pakai. ' : '') + 'Barang habis pakai: terpakai = dibawa − tersisa − rusak/hilang.'
                 : ev.status === 'completed'
                   ? `Dilaporkan ${ev.returned_by ? `oleh ${ev.returned_by} ` : ''}${fmtDateTime(ev.returned_at)}`
@@ -233,19 +257,38 @@ export default function EventDetail() {
           </div>
         </div>
 
-        {showForm ? (
+        {showForm && storyStep && !editing ? (
+          <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
+            <EventStoryForm value={story} onChange={setStory} />
+            {formError && <div className="error-text mt">{formError}</div>}
+            <div className="wizard-foot sticky" style={{ marginTop: 16 }}>
+              <button className="btn" onClick={() => { setStoryStep(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><ArrowLeft size={15} /> Barang tersisa</button>
+              <button className="btn btn-dark" disabled={saving || !storyValid(story)} onClick={() => setConfirm('report')}>
+                <Flag size={15} /> Selesaikan event
+              </button>
+            </div>
+          </motion.div>
+        ) : showForm ? (
           <>
             <ReturnForm lines={ev.items} values={values} onChange={setValues} damaged={damaged} onDamagedChange={setDamaged} />
-            <div className="field mt">
-              <label>Catatan laporan (opsional)</label>
-              <textarea className="textarea" value={reportNote} onChange={(e) => setReportNote(e.target.value)} placeholder="Misal: kamera jatuh dari tripod, 2 frame sobek" />
-            </div>
+            {editing && (
+              <div className="mt">
+                <div className="section-label"><MessageCircleHeart size={13} /> Cerita event & masukan equipment</div>
+                <EventStoryForm value={story} onChange={setStory} />
+              </div>
+            )}
             {formError && <div className="error-text mt">{formError}</div>}
             <div className="wizard-foot sticky" style={{ marginTop: 16 }}>
               {editing && <button className="btn" onClick={() => setEditing(false)}>Batal</button>}
-              <button className="btn btn-dark" disabled={missing > 0 || saving || hasOverflow(ev.items, values, damaged)} onClick={() => setConfirm('report')}>
-                <ClipboardCheck size={15} /> {editing ? 'Simpan koreksi' : 'Simpan laporan'}
-              </button>
+              {editing ? (
+                <button className="btn btn-dark" disabled={missing > 0 || saving || hasOverflow(ev.items, values, damaged) || !storyValid(story)} onClick={() => setConfirm('report')}>
+                  <ClipboardCheck size={15} /> Simpan koreksi
+                </button>
+              ) : (
+                <button className="btn btn-dark" disabled={missing > 0 || hasOverflow(ev.items, values, damaged)} onClick={() => { setFormError(null); setStoryStep(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+                  Lanjut <ArrowRight size={15} />
+                </button>
+              )}
             </div>
           </>
         ) : (
@@ -328,12 +371,12 @@ export default function EventDetail() {
       <Modal
         open={confirm === 'report'}
         onClose={() => !saving && setConfirm(null)}
-        title={editing ? 'Simpan koreksi?' : 'Simpan laporan sisa?'}
+        title={editing ? 'Simpan koreksi?' : 'Selesaikan event?'}
         width={440}
         footer={
           <>
             <button className="btn" onClick={() => setConfirm(null)} disabled={saving}>Cek lagi</button>
-            <button className="btn btn-dark" onClick={submitReport} disabled={saving}>{saving ? 'Menyimpan…' : 'Ya, simpan'}</button>
+            <button className="btn btn-dark" onClick={submitReport} disabled={saving}>{saving ? 'Menyimpan…' : editing ? 'Ya, simpan' : 'Ya, selesaikan'}</button>
           </>
         }
       >

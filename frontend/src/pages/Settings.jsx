@@ -164,7 +164,7 @@ export default function Settings() {
         </Card>
 
         <Card className="span-2">
-          <CardHead title={<span className="row" style={{ gap: 8 }}><MailIcon size={16} /> Notifikasi email</span>} sub="Ringkasan otomatis setiap event selesai & stock opname" />
+          <CardHead title={<span className="row" style={{ gap: 8 }}><MailIcon size={16} /> Notifikasi email</span>} sub="Ringkasan otomatis setiap event selesai, stock opname & laporan barang rusak" />
           <EmailSettings />
         </Card>
 
@@ -191,7 +191,7 @@ export default function Settings() {
           <div className="stack" style={{ gap: 8 }}>
             <button className="btn" style={{ justifyContent: 'flex-start' }} onClick={() => download('/items/export', 'inventaris.xlsx')}><Download size={15} /> Inventaris & nilai stok</button>
             <button className="btn" style={{ justifyContent: 'flex-start' }} onClick={() => download('/items/import/template', 'template-import-barang.xlsx')}><Download size={15} /> Template import barang</button>
-            <p className="muted" style={{ fontSize: 12.5 }}>Laporan pemakaian event per bulan ada di halaman <b>Logistik Event</b>; hasil opname di detail tiap opname.</p>
+            <p className="muted" style={{ fontSize: 12.5 }}>Laporan pemakaian event per bulan ada di halaman <b>Logistik Event</b>, barang rusak di halaman <b>Barang Rusak</b>; hasil opname di detail tiap opname.</p>
           </div>
           <div style={{ marginTop: 12 }}><Badge tone="info">Zona waktu: WIB (Asia/Jakarta)</Badge></div>
         </Card>

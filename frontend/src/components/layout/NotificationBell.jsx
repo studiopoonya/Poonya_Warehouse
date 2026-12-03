@@ -10,7 +10,7 @@ const ICON = {
   event_unassigned: UserPlus,
   stock_out: PackageX,
   stock_low: TriangleAlert,
-  equipment_broken: Wrench,
+  damage: Wrench,
   opname_due: ClipboardCheck,
   backup: DatabaseBackup,
 }

@@ -15,7 +15,7 @@ export const Events = {
   show: (id) => api.get(`/events/${id}`).then((r) => r.data.data),
   availableItems: (venueId) => api.get('/events/available-items', { params: clean({ venue_id: venueId }) }).then((r) => r.data),
   create: (payload) => api.post('/events', payload).then((r) => r.data.data),
-  report: (id, items, report_note) => api.put(`/events/${id}/return`, { items, report_note }).then((r) => r.data.data),
+  report: (id, items, report_note, equipment_feedback) => api.put(`/events/${id}/return`, { items, report_note, equipment_feedback }).then((r) => r.data.data),
   cancel: (id) => api.post(`/events/${id}/cancel`).then((r) => r.data.data),
   // dijadwalkan owner
   schedule: (payload) => api.post('/events/schedule', payload).then((r) => r.data.data),
@@ -59,7 +59,6 @@ export const Items = {
   update: (id, payload) => api.put(`/items/${id}`, payload).then((r) => r.data.data),
   remove: (id) => api.delete(`/items/${id}`),
   archive: (id, archived) => api.patch(`/items/${id}/archive`, { archived }).then((r) => r.data.data),
-  setCondition: (id, venue_id, condition) => api.put(`/items/${id}/condition`, { venue_id, condition }).then((r) => r.data.data),
   /** file (File) ATAU rows (array of array, baris pertama = judul kolom) */
   importPreview: ({ file, rows }) => {
     if (file) {
@@ -70,6 +69,14 @@ export const Items = {
     return api.post('/items/import/preview', { rows }).then((r) => r.data)
   },
   importCommit: (payload) => api.post('/items/import', payload).then((r) => r.data),
+}
+
+export const Damages = {
+  list: (params) => api.get('/damages', { params: clean(params) }).then((r) => r.data),
+  options: () => api.get('/damages/options').then((r) => r.data),
+  create: (payload) => api.post('/damages', payload).then((r) => r.data.data),
+  update: (id, payload) => api.put(`/damages/${id}`, payload).then((r) => r.data.data),
+  remove: (id) => api.delete(`/damages/${id}`),
 }
 
 export const Notifications = {

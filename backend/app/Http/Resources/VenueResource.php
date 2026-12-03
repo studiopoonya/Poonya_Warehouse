@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\DamageReport;
 use App\Models\Venue;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -43,8 +44,8 @@ class VenueResource extends JsonResource
                     'kind' => $s->item->kind,
                 ],
                 'quantity' => $s->quantity,
-                'condition' => $s->item->isEquipment() ? ($s->condition ?? 'baik') : null,
-                'condition_at' => $s->condition_at,
+                // unit yang sedang rusak / diservis (sudah tidak dihitung di quantity)
+                'damaged' => DamageReport::openUnits()[$s->venue_id][$s->item_id] ?? 0,
                 'min_stock' => $s->min_stock,
                 'is_low' => $s->is_low,
             ])->values()),

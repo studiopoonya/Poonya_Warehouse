@@ -156,7 +156,7 @@ function EquipmentReturn({ tools, values, damaged, set, setBad, canDamage }) {
             {allBack ? `Semua ${sum.out} unit kembali utuh` : [sum.bad ? `${sum.bad} rusak` : null, sum.lost ? `${sum.lost} hilang` : null].filter(Boolean).join(' · ')}
           </div>
           <div style={{ fontSize: 12.5, opacity: 0.85 }}>
-            {allBack ? `${checked}/${tools.length} alat dicek sebelum berangkat` : 'Rusak tetap kembali ke gudang (ditandai rusak). Hilang mengurangi stok.'}
+            {allBack ? `${checked}/${tools.length} alat dicek sebelum berangkat` : 'Rusak dicatat di Barang Rusak (keluar dari stok sampai diperbaiki). Hilang mengurangi stok.'}
           </div>
         </div>
         <button type="button" className="btn btn-sm" onClick={() => setOpen((v) => !v)}>

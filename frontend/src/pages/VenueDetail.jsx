@@ -1,20 +1,19 @@
 import { useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { useVenues } from '../context/VenueContext'
 import { motion } from 'framer-motion'
-import { ArrowDownToLine, ArrowUpFromLine, Boxes, MapPin, Package, TriangleAlert, Layers, Wrench } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, Boxes, MapPin, Package, PackageX, TriangleAlert, Layers, Wrench } from 'lucide-react'
 import PageHeader from '../components/ui/PageHeader'
 import StatCard from '../components/ui/StatCard'
 import { Card, CardHead } from '../components/ui/Card'
 import { ApiError, Badge, EmptyState, Skeleton } from '../components/ui/Feedback'
 import { stagger } from '../components/ui/motion'
 import MovementFormModal from '../components/forms/MovementFormModal'
-import { Items, Venues as VenueApi } from '../api/endpoints'
-import { errorMessage } from '../api/client'
-import { useToast } from '../context/ToastContext'
+import DamageReportModal from '../components/forms/DamageReportModal'
+import { Venues as VenueApi } from '../api/endpoints'
 import { useFetch } from '../hooks/useFetch'
 import { VenueIcon, venueMeta } from '../utils/venueMeta'
-import { CONDITIONS, fmt, fmtDate, MOVEMENT_TYPES, timeAgo } from '../utils/format'
+import { fmt, MOVEMENT_TYPES, timeAgo } from '../utils/format'
 
 export default function VenueDetail() {
   const { id } = useParams()
@@ -23,8 +22,7 @@ export default function VenueDetail() {
   const forbidden = locked && activeId && Number(id) !== activeId
   const { data: v, loading, error, reload } = useFetch(() => (forbidden ? Promise.resolve(null) : VenueApi.show(id)), [id, forbidden])
   const [modal, setModal] = useState(null) // 'in' | 'out' | null
-  const [savingCond, setSavingCond] = useState(null)
-  const toast = useToast()
+  const [damage, setDamage] = useState(null) // { itemId } saat form lapor rusak terbuka
 
   if (forbidden) return <Navigate to={`/venues/${activeId}`} replace />
   if (error) return <ApiError message={error} onRetry={reload} />
@@ -33,21 +31,7 @@ export default function VenueDetail() {
   const m = venueMeta(v)
   const tools = v.stocks.filter((s) => s.item.kind === 'equipment')
   const consumables = v.stocks.filter((s) => s.item.kind !== 'equipment')
-  const broken = tools.filter((s) => s.condition !== 'baik').length
-
-  // ubah kondisi alat ("Status" di sheet lama): baik / rusak / servis
-  const setCondition = async (s, condition) => {
-    setSavingCond(s.item.id)
-    try {
-      await Items.setCondition(s.item.id, v.id, condition)
-      toast(`${s.item.name}: ${CONDITIONS[condition].label}`)
-      reload()
-    } catch (e) {
-      toast(errorMessage(e), 'error')
-    } finally {
-      setSavingCond(null)
-    }
-  }
+  const broken = tools.filter((s) => s.damaged > 0).length
 
   return (
     <>
@@ -68,6 +52,7 @@ export default function VenueDetail() {
         sub={[<span className="row" style={{ gap: 4 }} key="a"><MapPin size={13} /> {v.address || 'Alamat belum diisi'}</span>, `${v.items_count} jenis barang tersedia`]}
         actions={
           <>
+            <button className="btn" onClick={() => setDamage({})}><PackageX size={15} /> Lapor rusak</button>
             <button className="btn" onClick={() => setModal('out')}><ArrowUpFromLine size={15} /> Barang keluar</button>
             <button className="btn btn-dark" onClick={() => setModal('in')}><ArrowDownToLine size={15} /> Barang masuk</button>
           </>
@@ -86,24 +71,27 @@ export default function VenueDetail() {
         {tools.length > 0 && (
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{ padding: '18px 18px 0' }}>
-              <CardHead title={<span className="row" style={{ gap: 6 }}><Wrench size={15} /> Peralatan</span>} sub={broken ? `${broken} alat perlu perhatian` : 'Semua dalam kondisi baik'} />
+              <CardHead title={<span className="row" style={{ gap: 6 }}><Wrench size={15} /> Peralatan</span>} sub={broken ? `${broken} alat ada yang rusak / diservis` : 'Semua dalam kondisi baik'} right={broken ? <Link to="/damages" className="link-arrow">Barang rusak</Link> : null} />
             </div>
             <table className="table responsive">
               <thead>
-                <tr><th>Alat</th><th className="num">Jumlah</th><th>Kondisi</th></tr>
+                <tr><th>Alat</th><th className="num">Bisa dipakai</th><th>Kondisi</th><th /></tr>
               </thead>
               <tbody>
                 {tools.map((s) => (
                   <tr key={s.item.id}>
                     <td className="cell-main">
                       <div style={{ fontWeight: 500 }}>{s.item.name}</div>
-                      <div className="muted" style={{ fontSize: 11.5 }}>{s.item.category}{s.condition_at ? ` · dicek ${fmtDate(s.condition_at, { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</div>
+                      <div className="muted" style={{ fontSize: 11.5 }}>{s.item.category}</div>
                     </td>
                     <td data-label="Jumlah" className="num mono"><b>{fmt(s.quantity)}</b> <span className="muted">{s.item.unit}</span></td>
                     <td data-label="Kondisi">
-                      <select className={`select cond-select ${s.condition}`} value={s.condition} disabled={savingCond === s.item.id} onChange={(e) => setCondition(s, e.target.value)} aria-label={`Kondisi ${s.item.name}`}>
-                        {Object.entries(CONDITIONS).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
-                      </select>
+                      {s.damaged > 0
+                        ? <Link to="/damages" className="badge danger">{fmt(s.damaged)} rusak / diservis</Link>
+                        : <span className="badge green">Baik</span>}
+                    </td>
+                    <td className="cell-actions">
+                      {s.quantity > 0 && <button className="btn btn-ghost btn-sm" title={`Lapor ${s.item.name} rusak`} aria-label={`Lapor ${s.item.name} rusak`} onClick={() => setDamage({ itemId: s.item.id })}><PackageX size={14} /></button>}
                     </td>
                   </tr>
                 ))}
@@ -131,6 +119,7 @@ export default function VenueDetail() {
                       <td data-label="Kategori"><Badge>{s.item.category}</Badge></td>
                       <td data-label="Stok" className="num mono" style={{ whiteSpace: 'nowrap' }}>
                         <b style={{ color: s.is_low ? 'var(--danger)' : undefined }}>{fmt(s.quantity)}</b> <span className="muted">/ min {s.min_stock}</span>
+                        {s.damaged > 0 && <Link to="/damages" className="badge danger" style={{ marginLeft: 6 }}>{fmt(s.damaged)} rusak</Link>}
                       </td>
                       <td data-label="Level" style={{ alignItems: 'stretch' }}>
                         <div className="progress">
@@ -168,6 +157,7 @@ export default function VenueDetail() {
         </Card>
       </motion.div>
 
+      <DamageReportModal open={!!damage} onClose={() => setDamage(null)} defaultVenueId={v.id} defaultItemId={damage?.itemId} onSaved={reload} />
       <MovementFormModal open={!!modal} defaultType={modal || 'in'} defaultVenueId={v.id} onClose={() => setModal(null)} onSaved={reload} />
     </>
   )

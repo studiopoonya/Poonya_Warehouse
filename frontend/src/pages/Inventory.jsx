@@ -15,17 +15,16 @@ import { useFetch } from '../hooks/useFetch'
 import { useVenues } from '../context/VenueContext'
 import { useToast } from '../context/ToastContext'
 import { VenueDot } from '../utils/venueMeta'
-import { CONDITIONS, fmt, fmtRp, fmtRpShort } from '../utils/format'
+import { fmt, fmtRp, fmtRpShort } from '../utils/format'
 
 function QtyPill({ stock }) {
   if (!stock) return <span className="muted">—</span>
-  // peralatan yang rusak / sedang diservis di venue ini
-  const cond = stock.condition && stock.condition !== 'baik' && stock.quantity > 0 ? CONDITIONS[stock.condition] : null
-  if (cond) {
+  // unit yang sedang rusak / diservis di venue ini (sudah tidak dihitung di stok)
+  if (stock.damaged > 0) {
     return (
-      <span className="qty-cond" title={`Kondisi: ${cond.label}`}>
-        <span className="qty-pill">{fmt(stock.quantity)}</span>
-        <span className={`badge ${cond.badge}`}>{cond.label}</span>
+      <span className="qty-cond" title={`${stock.damaged} rusak / diservis — tidak dihitung di stok`}>
+        <span className={`qty-pill ${stock.quantity === 0 ? 'zero' : stock.is_low ? 'low' : ''}`}>{fmt(stock.quantity)}</span>
+        <span className="badge danger">{fmt(stock.damaged)} rusak</span>
       </span>
     )
   }

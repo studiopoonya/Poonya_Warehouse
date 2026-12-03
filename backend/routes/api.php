@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\DamageController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\ItemController;
@@ -43,11 +44,19 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::post('/events/{event}/claim', [EventController::class, 'claim']);
     Route::post('/events/{event}/depart', [EventController::class, 'depart']);
 
+    // Barang rusak — owner & staff boleh melapor (staff hanya melihat laporannya sendiri)
+    Route::get('/damages', [DamageController::class, 'index']);
+    Route::get('/damages/options', [DamageController::class, 'options']);
+    Route::post('/damages', [DamageController::class, 'store']);
+
     // Khusus owner
     Route::middleware('owner')->group(function () {
         Route::post('/events/schedule', [EventController::class, 'schedule']);
         Route::put('/events/{event}', [EventController::class, 'updateSchedule']);
         Route::post('/events/{event}/cancel', [EventController::class, 'cancel']);
+
+        Route::put('/damages/{damage}', [DamageController::class, 'update']);
+        Route::delete('/damages/{damage}', [DamageController::class, 'destroy']);
 
         Route::get('/settings/notifications', [SettingsController::class, 'notifications']);
         Route::put('/settings/notifications', [SettingsController::class, 'updateNotifications']);
@@ -66,7 +75,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('/items/import/preview', [ItemController::class, 'importPreview']);
         Route::post('/items/import', [ItemController::class, 'import']);
         Route::patch('/items/{item}/archive', [ItemController::class, 'archive']);
-        Route::put('/items/{item}/condition', [ItemController::class, 'condition']);
         Route::apiResource('items', ItemController::class)->except('show');
         Route::get('/transfers', [TransferController::class, 'index']);
         Route::post('/transfers', [TransferController::class, 'store']);
@@ -80,6 +88,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         // laporan Excel
         Route::get('/reports/events', [ReportController::class, 'events']);
         Route::get('/reports/opnames/{opname}', [ReportController::class, 'opname']);
+        Route::get('/reports/damages', [ReportController::class, 'damages']);
 
         // pengaturan
         Route::post('/venues', [SettingsController::class, 'storeVenue']);

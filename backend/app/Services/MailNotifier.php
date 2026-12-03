@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Mail\DamageReportedMail;
 use App\Mail\EventCompletedMail;
 use App\Mail\EventReminderMail;
 use App\Mail\StaffAssignedMail;
 use App\Mail\StockOpnameMail;
 use App\Models\AppSetting;
+use App\Models\DamageReport;
 use App\Models\Event;
 use App\Models\StockOpname;
 use App\Models\User;
@@ -21,7 +23,7 @@ use Throwable;
  */
 class MailNotifier
 {
-    /** @return array{emails: string[], event_completed: bool, opname: bool, staff_assigned: bool, staff_reminder: bool} */
+    /** @return array{emails: string[], event_completed: bool, opname: bool, damage: bool, staff_assigned: bool, staff_reminder: bool} */
     public static function settings(): array
     {
         $emails = AppSetting::get('notify_emails');
@@ -31,6 +33,7 @@ class MailNotifier
             'emails' => $emails ?? User::where('role', User::ROLE_OWNER)->where('is_active', true)->pluck('email')->all(),
             'event_completed' => (bool) AppSetting::get('notify_event_completed', true),
             'opname' => (bool) AppSetting::get('notify_opname', true),
+            'damage' => (bool) AppSetting::get('notify_damage', true),
             // email ke staff (ke alamat akun staff masing-masing)
             'staff_assigned' => (bool) AppSetting::get('notify_staff_assigned', true),
             'staff_reminder' => (bool) AppSetting::get('notify_staff_reminder', true),
@@ -56,6 +59,15 @@ class MailNotifier
         $s = self::settings();
         if ($s['opname'] && $s['emails']) {
             $this->later(fn () => new StockOpnameMail($opname->fresh(['items.item', 'user', 'venue'])), $s['emails'], "opname {$opname->code}");
+        }
+    }
+
+    /** Laporan barang rusak baru (yang dari event sudah masuk ringkasan email event selesai) */
+    public function damageReported(DamageReport $report): void
+    {
+        $s = self::settings();
+        if ($s['damage'] && $s['emails']) {
+            $this->later(fn () => new DamageReportedMail($report->fresh(['item', 'venue', 'reporter', 'event'])), $s['emails'], "barang rusak {$report->code}");
         }
     }
 

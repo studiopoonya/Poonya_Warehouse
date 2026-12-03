@@ -26,6 +26,7 @@ const Transfers = lazy(() => import('./pages/Transfers'))
 const Movements = lazy(() => import('./pages/Movements'))
 const Venues = lazy(() => import('./pages/Venues'))
 const VenueDetail = lazy(() => import('./pages/VenueDetail'))
+const Damages = lazy(() => import('./pages/Damages'))
 const ForgotPassword = lazy(() => import('./pages/PasswordPages').then((m) => ({ default: m.ForgotPassword })))
 const ResetPassword = lazy(() => import('./pages/PasswordPages').then((m) => ({ default: m.ResetPassword })))
 
@@ -78,6 +79,7 @@ export default function App() {
               <Route path="events" element={page(<Events />)} />
               <Route path="events/new" element={page(<EventNew />)} />
               <Route path="events/:id" element={page(<EventDetail />)} />
+              <Route path="damages" element={page(<Damages />)} />
 
               {/* Owner saja */}
               <Route index element={<OwnerOnly><Overview /></OwnerOnly>} />

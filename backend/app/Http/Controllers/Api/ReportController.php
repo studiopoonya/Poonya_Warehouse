@@ -18,6 +18,14 @@ class ReportController extends Controller
         return $excel->events($month);
     }
 
+    /** GET /api/reports/damages?month=2026-12 (tanpa month = semua) */
+    public function damages(Request $request, ExcelExportService $excel)
+    {
+        $month = $request->validate(['month' => ['nullable', 'date_format:Y-m']], ['month.*' => 'Bulan tidak valid.'])['month'] ?? null;
+
+        return $excel->damages($month);
+    }
+
     /** GET /api/reports/opnames/{opname} */
     public function opname(StockOpname $opname, ExcelExportService $excel)
     {

@@ -52,13 +52,26 @@ export const MOVEMENT_TYPES = {
   event_out: { label: 'Dibawa ke event', badge: 'warn' },
   event_return: { label: 'Kembali dari event', badge: 'info' },
   event_lost: { label: 'Hilang di event', badge: 'danger' },
+  damaged: { label: 'Rusak', badge: 'danger' },
+  repaired: { label: 'Selesai diperbaiki', badge: 'green' },
+  replaced: { label: 'Unit pengganti', badge: 'info' },
 }
 
-/** Kondisi peralatan per venue */
-export const CONDITIONS = {
-  baik: { label: 'Baik', badge: 'green' },
-  rusak: { label: 'Rusak', badge: 'danger' },
-  servis: { label: 'Servis', badge: 'warn' },
+/** Status laporan barang rusak (rusak & servis = belum beres, sisanya selesai) */
+export const DAMAGE_STATUS = {
+  rusak: { label: 'Rusak', badge: 'danger', hint: 'Belum ditangani' },
+  servis: { label: 'Diservis', badge: 'warn', hint: 'Sedang diperbaiki / dibawa ke servis' },
+  diperbaiki: { label: 'Diperbaiki', badge: 'green', hint: 'Bisa dipakai lagi — masuk stok lagi' },
+  diganti: { label: 'Diganti baru', badge: 'info', hint: 'Unit baru masuk stok, yang rusak tidak dipakai' },
+  dibuang: { label: 'Dibuang', badge: '', hint: 'Tidak bisa dipakai, tidak diganti' },
+}
+
+/** Asal kerusakan */
+export const DAMAGE_SOURCES = {
+  harian: 'Pemakaian harian',
+  event: 'Event',
+  opname: 'Ketahuan saat opname',
+  lainnya: 'Lainnya',
 }
 
 /** Jenis barang */

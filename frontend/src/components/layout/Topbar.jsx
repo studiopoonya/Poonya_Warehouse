@@ -13,6 +13,7 @@ const TITLES = {
   users: 'Pengguna',
   events: 'Logistik Event',
   opname: 'Stock Opname',
+  damages: 'Barang Rusak',
   settings: 'Pengaturan',
   help: 'Bantuan',
 }

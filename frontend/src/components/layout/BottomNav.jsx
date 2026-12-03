@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Home, CalendarCheck, Package, Menu, Plus, ArrowLeftRight, ClipboardPlus, X, ChevronRight, ClipboardCheck } from 'lucide-react'
+import { Home, CalendarCheck, Package, Menu, Plus, ArrowLeftRight, ClipboardPlus, X, ChevronRight, ClipboardCheck, PackageX } from 'lucide-react'
 import MovementFormModal from '../forms/MovementFormModal'
 import { useVenues } from '../../context/VenueContext'
 
@@ -41,6 +41,7 @@ export default function BottomNav({ onMenu }) {
     { icon: ClipboardPlus, title: 'Catat stok', text: 'Barang masuk, keluar, atau stock opname', tone: 'var(--info)', run: () => setMovementOpen(true) },
     { icon: ClipboardCheck, title: 'Stock opname', text: 'Hitung fisik & samakan stok satu venue', tone: 'var(--dark)', run: () => navigate('/opname/new') },
     { icon: ArrowLeftRight, title: 'Transfer barang', text: 'Kirim barang ke venue lain', tone: 'var(--warn)', run: () => navigate('/transfers') },
+    { icon: PackageX, title: 'Barang rusak', text: 'Lapor & lacak barang rusak sampai diganti', tone: 'var(--danger)', run: () => navigate('/damages') },
   ]
 
   return (

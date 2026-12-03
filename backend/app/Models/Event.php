@@ -17,7 +17,7 @@ class Event extends Model
     public const CANCELLED = 'cancelled'; // dibatalkan owner, semua barang dikembalikan
 
     protected $fillable = [
-        'code', 'name', 'location', 'event_date', 'crew', 'note', 'report_note', 'source_venue_id', 'user_id', 'created_by',
+        'code', 'name', 'location', 'event_date', 'crew', 'note', 'report_note', 'equipment_feedback', 'source_venue_id', 'user_id', 'created_by',
         'status', 'departed_at', 'returned_at', 'returned_by',
     ];
 

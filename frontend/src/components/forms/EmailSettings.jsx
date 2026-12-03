@@ -52,7 +52,7 @@ export default function EmailSettings() {
   const save = async () => {
     setBusy(true)
     try {
-      const d = await SettingsApi.updateNotifications({ emails: s.emails, event_completed: s.event_completed, opname: s.opname, staff_assigned: s.staff_assigned, staff_reminder: s.staff_reminder })
+      const d = await SettingsApi.updateNotifications({ emails: s.emails, event_completed: s.event_completed, opname: s.opname, damage: s.damage, staff_assigned: s.staff_assigned, staff_reminder: s.staff_reminder })
       setS(d); setSaved(d)
       toast('Pengaturan email disimpan')
     } catch (e) {
@@ -109,6 +109,8 @@ export default function EmailSettings() {
           label="Event selesai" hint="Saat staff melapor sisa barang: dibawa, sisa, terpakai & nilainya" />
         <Toggle checked={s.opname} onChange={(v) => setS({ ...s, opname: v })}
           label="Stock opname selesai" hint="Jumlah barang yang dihitung, sesuai, selisih & nilai selisih" />
+        <Toggle checked={s.damage} onChange={(v) => setS({ ...s, damage: v })}
+          label="Barang rusak" hint="Setiap ada laporan barang rusak baru: barang, jumlah, lokasi & keterangannya" />
         <div className="muted" style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.05em', margin: '8px 2px 0' }}>Email ke staff (ke alamat akun masing-masing)</div>
         <Toggle checked={s.staff_assigned} onChange={(v) => setS({ ...s, staff_assigned: v })}
           label="Saat ditugaskan" hint="Staff dapat email waktu dijadwalkan / dipindah jadi penanggung jawab event" />

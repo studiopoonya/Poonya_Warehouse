@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\DamageReport;
 use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,9 +29,8 @@ class ItemResource extends JsonResource
                 'quantity' => $s->quantity,
                 'min_stock' => $s->min_stock,
                 'is_low' => $s->is_low,
-                // kondisi alat (khusus peralatan); default baik
-                'condition' => $this->resource->isEquipment() ? ($s->condition ?? 'baik') : null,
-                'condition_at' => $s->condition_at,
+                // unit yang sedang rusak / diservis (sudah tidak dihitung di quantity)
+                'damaged' => DamageReport::openUnits()[$s->venue_id][$this->id] ?? 0,
             ])->values()),
             'total_quantity' => $this->whenLoaded('stocks', fn () => $this->stocks->sum('quantity')),
             'total_value' => $this->whenLoaded('stocks', fn () => $this->stocks->sum('quantity') * (int) $this->price),

@@ -92,6 +92,7 @@ class EventResource extends JsonResource
             'crew' => $this->crew,
             'note' => $this->note,
             'report_note' => $this->report_note,
+            'equipment_feedback' => $this->equipment_feedback,
             'status' => $this->status,
             'source_venue' => VenueResource::brief($this->sourceVenue),
             // user = penanggung jawab (null = belum ditugaskan)

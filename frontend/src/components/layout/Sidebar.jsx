@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  LayoutGrid, Package, ArrowLeftRight, History, Building2, ChevronsUpDown, Check, Settings, LifeBuoy, Layers, Lock, Users, CalendarCheck, ClipboardCheck,
+  LayoutGrid, Package, ArrowLeftRight, History, Building2, ChevronsUpDown, Check, Settings, LifeBuoy, Layers, Lock, Users, CalendarCheck, ClipboardCheck, Wrench,
 } from 'lucide-react'
 import { useVenues } from '../../context/VenueContext'
 import { useAuth } from '../../context/AuthContext'
@@ -16,6 +16,7 @@ const MAIN_NAV = [
   { to: '/transfers', label: 'Transfer', icon: ArrowLeftRight },
   { to: '/movements', label: 'Riwayat Stok', icon: History },
   { to: '/opname', label: 'Stock Opname', icon: ClipboardCheck },
+  { to: '/damages', label: 'Barang Rusak', icon: Wrench },
 ]
 
 function NavItem({ to, end, children, onNavigate }) {

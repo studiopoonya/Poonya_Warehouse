@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\EventResource;
+use App\Models\DamageReport;
 use App\Models\Event;
 use App\Models\EventItem;
 use App\Models\Item;
@@ -73,11 +74,12 @@ class EventController extends Controller
         $source = EventService::sourceVenue($request->integer('venue_id') ?: null);
 
         $inUse = EventService::equipmentInUse($source->id);
+        $damaged = DamageReport::openUnits()[$source->id] ?? [];
 
         $items = Item::active()->with(['category', 'stocks' => fn ($q) => $q->where('venue_id', $source->id)])
             ->orderBy('name')
             ->get()
-            ->map(function ($i) use ($inUse) {
+            ->map(function ($i) use ($inUse, $damaged) {
                 $stock = $i->stocks->first();
                 $equipment = $i->isEquipment();
 
@@ -92,7 +94,8 @@ class EventController extends Controller
                     // peralatan: dikurangi yang sedang dibawa ke event lain
                     'available' => max(0, (int) ($stock?->quantity ?? 0) - ($equipment ? ($inUse[$i->id] ?? 0) : 0)),
                     'in_use' => $equipment ? ($inUse[$i->id] ?? 0) : 0,
-                    'condition' => $equipment ? ($stock?->condition ?? 'baik') : null,
+                    // unit yang sedang rusak / diservis di gudang ini (tidak bisa dibawa)
+                    'damaged' => $damaged[$i->id] ?? 0,
                 ];
             });
 
@@ -161,7 +164,8 @@ class EventController extends Controller
             'items.*.item_id' => ['required', 'integer'],
             'items.*.qty_returned' => ['required', 'integer', 'min:0'],
             'items.*.qty_damaged' => ['nullable', 'integer', 'min:0'],
-            'report_note' => ['nullable', 'string', 'max:1000'],
+            'report_note' => ['nullable', 'string', 'max:3000'],
+            'equipment_feedback' => ['nullable', 'string', 'max:2000'],
         ], [
             'items.*.qty_returned.required' => 'Semua sisa barang wajib diisi.',
             'items.*.qty_returned.min' => 'Sisa barang tidak boleh minus.',
@@ -169,7 +173,11 @@ class EventController extends Controller
 
         $returned = collect($data['items'])->pluck('qty_returned', 'item_id')->all();
         $damaged = collect($data['items'])->mapWithKeys(fn ($l) => [$l['item_id'] => (int) ($l['qty_damaged'] ?? 0)])->all();
-        $event = $this->events->report($event, $returned, $user, $damaged, $request->has('report_note') ? (string) $request->input('report_note') : null);
+        $event = $this->events->report(
+            $event, $returned, $user, $damaged,
+            $request->has('report_note') ? (string) $request->input('report_note') : null,
+            $request->has('equipment_feedback') ? (string) $request->input('equipment_feedback') : null,
+        );
 
         return new EventResource($this->loaded($event));
     }

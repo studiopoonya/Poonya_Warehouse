@@ -36,7 +36,14 @@
         <p style="font-size:14px;margin:0 0 14px;">Nilai barang terpakai: <b>{{ $rp($totals['value']) }}</b></p>
     @endif
     @if($e->report_note)
-        <p style="font-size:13px;color:#3d423b;margin:0 0 14px;">Catatan staff: “{{ $e->report_note }}”</p>
+        <div style="background:#f8f9f6;border:1px solid #e6e8e1;border-radius:12px;padding:10px 14px;font-size:13px;color:#3d423b;margin:0 0 12px;line-height:1.6;">
+            <b>Cerita dari staff</b><br>{!! nl2br(e($e->report_note)) !!}
+        </div>
+    @endif
+    @if($e->equipment_feedback)
+        <div style="background:#fff6e5;border:1px solid #f4e0b5;border-radius:12px;padding:10px 14px;font-size:13px;color:#7a4d00;margin:0 0 14px;line-height:1.6;">
+            🔧 <b>Perlu di-improve dari sisi equipment</b><br>{!! nl2br(e($e->equipment_feedback)) !!}
+        </div>
     @endif
 
     {{-- rincian --}}
